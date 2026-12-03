@@ -327,3 +327,81 @@ app.use("/docs-ejs", (req, res, next) => {
 **Returns:** Nothing useful. The HTML is sent to the client.
 
 **In this code:** Both routes pass `{ heading: ... }`. In the template, `heading` is read as `{{heading}}` (HBS) or `<%= heading %>` (EJS). `/docs-hbs` uses the `hbs` engine and `/docs-ejs` uses the `ejs` engine, chosen by the file extension.
+
+---
+
+## `router.patch`
+
+```js
+router.patch("/product/:id", (req, res) => {
+  const productId = req.params.id;
+  const product = products.findIndex((item) => item.id === Number(productId));
+
+  if (product >= 0) {
+    products[product].name = req.body.name;
+  }
+
+  res.send(products[product] || "product not found");
+});
+```
+
+**What it does:** Registers a handler that partially updates one product. It finds the product by the `:id` route parameter and changes its `name` to `req.body.name`.
+
+**Parameters:**
+
+| Param     | Type     | Description                                   |
+| --------- | -------- | --------------------------------------------- |
+| `path`    | string   | The route path. Here it is `"/product/:id"`.  |
+| `handler` | function | The callback that runs when the route matches. |
+
+Callback arguments:
+
+| Arg   | Class                   | What it is                                  |
+| ----- | ----------------------- | ------------------------------------------- |
+| `req` | `express.Request`       | The request. `req.params.id` and `req.body` are read from it. |
+| `res` | `express.Response`      | The response. `res.send` ends the request.  |
+
+**Returns:** Nothing. `res.send` sends the updated product or `"product not found"`.
+
+**In this code:** `req.params.id` is a string, so `Number(productId)` is used to compare it with the numeric `id`. `findIndex` returns the array index or `-1`. When the index is valid, only `name` is changed; other fields stay the same. If the product is missing, `products[-1]` is `undefined` and the response is `"product not found"`.
+
+---
+
+## `router.delete`
+
+```js
+router.delete("/product/:id", (req, res) => {
+  const productId = req.params.id;
+
+  const product = products.find((item) => item.id === Number(productId));
+
+  if (product) {
+    const newProducts = products.filter(
+      (item) => item.id !== Number(productId),
+    );
+    products = newProducts;
+  }
+
+  res.send(product || "product not found");
+});
+```
+
+**What it does:** Registers a handler that deletes one product by the `:id` route parameter. It removes the matching item from the `products` array and sends the deleted product back.
+
+**Parameters:**
+
+| Param     | Type     | Description                                   |
+| --------- | -------- | --------------------------------------------- |
+| `path`    | string   | The route path. Here it is `"/product/:id"`.  |
+| `handler` | function | The callback that runs when the route matches. |
+
+Callback arguments:
+
+| Arg   | Class             | What it is                                  |
+| ----- | ----------------- | ------------------------------------------- |
+| `req` | `express.Request` | The request. `req.params.id` is read from it. |
+| `res` | `express.Response` | The response. `res.send` ends the request.  |
+
+**Returns:** Nothing. `res.send` sends the deleted product or `"product not found"`.
+
+**In this code:** `find` gets the product first so it can be sent in the response. `filter` then builds a new array without that id and the `products` variable is reassigned, which is why `products` is declared with `let`. If no product matches, the array is unchanged and the response is `"product not found"`.
