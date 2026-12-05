@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("node:path");
 const { engine } = require("express-handlebars");
+const cors = require("cors");
 require("dotenv").config();
 
 const userRoutes = require("./routes/user");
@@ -13,6 +14,9 @@ const PORT = 3000;
 
 // create express app.
 const app = express();
+
+// enable CORS for all routes and origins
+app.use(cors());
 
 // setup template engine
 app.engine("hbs", engine({ defaultLayout: false }));
