@@ -1,10 +1,13 @@
 const express = require("express");
 const path = require("node:path");
 const { engine } = require("express-handlebars");
+require("dotenv").config();
 
 const userRoutes = require("./routes/user");
 const productRoutes = require("./routes/product");
 const adminRoutes = require("./routes/admin");
+const mysqlDB = require("./libs/database/mysql-db");
+const pgsqlDB = require("./libs/database/pgsql-db");
 
 const PORT = 3000;
 
@@ -66,6 +69,24 @@ app.use("/docs-ejs", (req, res, next) => {
     heading: "Welcome to Node JS Documentation - EJS",
   });
 });
+
+// check mysql db connection
+mysqlDB
+  .getConnection()
+  .then((connection) => {
+    console.log("Mysql database connected.");
+    connection.release();
+  })
+  .catch((err) => console.log(err));
+
+// check pgsql db connection
+pgsqlDB
+  .connect()
+  .then((client) => {
+    console.log("Pgsql database connected.");
+    client.release();
+  })
+  .catch((err) => console.log(err));
 
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);

@@ -1,4 +1,6 @@
 const express = require("express");
+const mysqlDB = require("../libs/database/mysql-db");
+const pgsqlDB = require("../libs/database/pgsql-db");
 
 const router = express.Router();
 
@@ -28,6 +30,28 @@ router.get("/product", (req, res) => {
     return res.send(filterProducts);
   }
   res.send(products);
+});
+
+router.get("/product/mysql", (req, res) => {
+  mysqlDB
+    .execute("SELECT * FROM products")
+    .then(([rows]) => {
+      res.send({
+        data: rows,
+      });
+    })
+    .catch((err) => console.log(err));
+});
+
+router.get("/product/pgsql", (req, res) => {
+  pgsqlDB
+    .query("SELECT * FROM products")
+    .then(({ rows }) => {
+      res.send({
+        data: rows,
+      });
+    })
+    .catch((err) => console.log(err));
 });
 
 router.post("/product", (req, res) => {
