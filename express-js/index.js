@@ -3,10 +3,12 @@ const path = require("node:path");
 const { engine } = require("express-handlebars");
 const cors = require("cors");
 require("dotenv").config();
+const cookieParser = require("cookie-parser");
 
 const userRoutes = require("./routes/user");
 const productRoutes = require("./routes/product");
 const adminRoutes = require("./routes/admin");
+const authRoutes = require("./routes/auth");
 const mysqlDB = require("./libs/database/mysql-db");
 const pgsqlDB = require("./libs/database/pgsql-db");
 
@@ -17,6 +19,9 @@ const app = express();
 
 // enable CORS for all routes and origins
 app.use(cors());
+
+// parse cookie form request object
+app.use(cookieParser());
 
 // setup template engine
 app.engine("hbs", engine({ defaultLayout: false }));
@@ -30,6 +35,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use(userRoutes);
 app.use(productRoutes);
 app.use("/admin", adminRoutes);
+app.use("/auth", authRoutes);
 
 // adds middleware function to the app.
 app.use((req, res, next) => {

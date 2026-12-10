@@ -10,6 +10,7 @@
     "start": "node --watch index.js "
   },
   "dependencies": {
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",

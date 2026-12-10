@@ -405,3 +405,62 @@ Callback arguments:
 **Returns:** Nothing. `res.send` sends the deleted product or `"product not found"`.
 
 **In this code:** `find` gets the product first so it can be sent in the response. `filter` then builds a new array without that id and the `products` variable is reassigned, which is why `products` is declared with `let`. If no product matches, the array is unchanged and the response is `"product not found"`.
+
+---
+
+## `res.cookie`
+
+```js
+res.cookie("accessToken", accessToken, {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: "lax",
+  maxAge: 15 * 60 * 1000, // 15 minutes
+});
+```
+
+**What it does:** Adds a `Set-Cookie` header to the response, so the browser stores the cookie.
+
+**Parameters:**
+
+| Param     | Type   | Description                         |
+| --------- | ------ | ----------------------------------- |
+| `name`    | string | Cookie name.                        |
+| `value`   | string | Cookie value.                       |
+| `options` | object | Optional. Cookie settings.          |
+
+| Option     | Type    | Description                                                    |
+| ---------- | ------- | -------------------------------------------------------------- |
+| `httpOnly` | boolean | If `true`, browser JavaScript cannot read the cookie.          |
+| `secure`   | boolean | If `true`, the cookie is sent only over HTTPS.                 |
+| `sameSite` | string  | Controls cross-site sending (`"lax"`, `"strict"`, `"none"`).   |
+| `maxAge`   | number  | Lifetime in milliseconds.                                      |
+
+**Returns:** the `res` object, so calls can be chained.
+
+**In this code:** The `/auth/login` route sets `accessToken` (15 minutes) and `refreshToken` (7 days). `secure` is only `true` when `NODE_ENV` is `"production"`.
+
+---
+
+## `res.clearCookie`
+
+```js
+res.clearCookie("accessToken", {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: "lax",
+});
+```
+
+**What it does:** Tells the browser to remove a cookie by sending a `Set-Cookie` header with an expired date.
+
+**Parameters:**
+
+| Param     | Type   | Description                                                                 |
+| --------- | ------ | --------------------------------------------------------------------------- |
+| `name`    | string | Name of the cookie to remove.                                               |
+| `options` | object | Optional. Must match the `path` and `domain` used when the cookie was set.  |
+
+**Returns:** the `res` object.
+
+**In this code:** The `/auth/logout` route clears `accessToken` and `refreshToken` using the same `httpOnly`, `secure` and `sameSite` options as in login.

@@ -23,6 +23,10 @@ let products = [
 ];
 
 router.get("/product", (req, res) => {
+  const accessToken = req.cookies?.accessToken;
+  console.log(req.headers.cookie);
+  console.log(accessToken);
+
   // recive query params
   const { type } = req.query;
   if (type) {
