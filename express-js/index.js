@@ -4,6 +4,8 @@ const { engine } = require("express-handlebars");
 const cors = require("cors");
 require("dotenv").config();
 const cookieParser = require("cookie-parser");
+const session = require("express-session");
+const pgSession = require("connect-pg-simple")(session);
 
 const userRoutes = require("./routes/user");
 const productRoutes = require("./routes/product");
@@ -14,6 +16,13 @@ const pgsqlDB = require("./libs/database/pgsql-db");
 
 const PORT = 3000;
 
+const pgSessionStore = new pgSession({
+  pool: pgsqlDB,
+  tableName: "sessions",
+  createTableIfMissing: true,
+  ttl: 15 * 60, // ttl in a seconds
+});
+
 // create express app.
 const app = express();
 
@@ -22,6 +31,22 @@ app.use(cors());
 
 // parse cookie form request object
 app.use(cookieParser());
+
+// initialize session middleware
+app.use(
+  session({
+    store: pgSessionStore,
+    secret: "my_session_secret_key",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 15 * 60 * 1000, // maxAge in a milliseconds
+    },
+  }),
+);
 
 // setup template engine
 app.engine("hbs", engine({ defaultLayout: false }));

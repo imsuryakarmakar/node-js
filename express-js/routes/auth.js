@@ -2,7 +2,7 @@ const express = require("express");
 
 const router = express.Router();
 
-router.get("/login", (req, res) => {
+router.post("/login", (req, res) => {
   const isProd = process.env.NODE_ENV === "production";
   const accessToken = "access_token";
   const refreshToken = "refresh_token";
@@ -25,7 +25,19 @@ router.get("/login", (req, res) => {
   });
 });
 
-router.get("/logout", (req, res) => {
+router.post("/login-session", (req, res) => {
+  const accessToken = "access_token";
+  const refreshToken = "refresh_token";
+
+  req.session.accessToken = accessToken;
+  req.session.refreshToken = refreshToken;
+
+  res.json({
+    msg: "logged in",
+  });
+});
+
+router.post("/logout", (req, res) => {
   const isProd = process.env.NODE_ENV === "production";
 
   res.clearCookie("accessToken", {
@@ -43,4 +55,13 @@ router.get("/logout", (req, res) => {
     msg: "logged out",
   });
 });
+
+router.post("/logout-session", (req, res) => {
+  req.session.destroy(() => {
+    res.json({
+      msg: "logged out",
+    });
+  });
+});
+
 module.exports = router;

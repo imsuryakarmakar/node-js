@@ -23,17 +23,23 @@ let products = [
 ];
 
 router.get("/product", (req, res) => {
-  const accessToken = req.cookies?.accessToken;
-  console.log(req.headers.cookie);
-  console.log(accessToken);
+  console.log("cookie headers", req.headers.cookie);
+  console.log("cookies objetc", req.cookies?.accessToken);
+  console.log("session objetc", req.session?.accessToken);
 
-  // recive query params
-  const { type } = req.query;
-  if (type) {
-    const filterProducts = products.filter((item) => item.type === type);
-    return res.send(filterProducts);
+  if (req.cookies?.accessToken || req.session?.accessToken) {
+    // recive query params
+    const { type } = req.query;
+    if (type) {
+      const filterProducts = products.filter((item) => item.type === type);
+      return res.send(filterProducts);
+    }
+    return res.send(products);
   }
-  res.send(products);
+
+  res.status(401).json({
+    mgs: "401 Unauthorized",
+  });
 });
 
 router.get("/product/mysql", (req, res) => {
