@@ -1,6 +1,8 @@
 const express = require("express");
+
 const mysqlDB = require("../libs/database/mysql-db");
 const pgsqlDB = require("../libs/database/pgsql-db");
+const isAuth = require("../middleware/is-auth");
 
 const router = express.Router();
 
@@ -22,24 +24,18 @@ let products = [
   },
 ];
 
-router.get("/product", (req, res) => {
+router.get("/product", isAuth, (req, res) => {
   console.log("cookie headers", req.headers.cookie);
   console.log("cookies objetc", req.cookies?.accessToken);
-  console.log("session objetc", req.session?.accessToken);
+  console.log("session objetc", req.session?.user);
 
-  if (req.cookies?.accessToken || req.session?.accessToken) {
-    // recive query params
-    const { type } = req.query;
-    if (type) {
-      const filterProducts = products.filter((item) => item.type === type);
-      return res.send(filterProducts);
-    }
-    return res.send(products);
+  // recive query params
+  const { type } = req.query;
+  if (type) {
+    const filterProducts = products.filter((item) => item.type === type);
+    return res.send(filterProducts);
   }
-
-  res.status(401).json({
-    mgs: "401 Unauthorized",
-  });
+  return res.send(products);
 });
 
 router.get("/product/mysql", (req, res) => {

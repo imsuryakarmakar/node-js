@@ -1,6 +1,68 @@
 const express = require("express");
+const bcrypt = require("bcrypt");
+
+const pgsqlDB = require("../libs/database/pgsql-db");
 
 const router = express.Router();
+
+router.post("/register", (req, res) => {
+  const { email, password } = req.body;
+  const confirmPassword = req.body.confirmPassword;
+
+  pgsqlDB
+    .query("SELECT * FROM users WHERE email = $1", [email])
+    .then(({ rows }) => {
+      if (rows.length > 0) {
+        return res.status(409).json({
+          msg: "user already exists",
+        });
+      }
+
+      return bcrypt.hash(password, 12).then((hashedPass) => {
+        return pgsqlDB
+          .query(
+            "INSERT INTO public.users (email, password) VALUES($1, $2) RETURNING id, email",
+            [email, hashedPass],
+          )
+          .then(({ rows }) => {
+            if (rows.length > 0) {
+              res.status(201).json({
+                data: rows[0],
+                msg: "user registered",
+              });
+            }
+          });
+      });
+    })
+    .catch((err) => {
+      console.log(err);
+      res.status(401).json({ msg: "user not register" });
+    });
+});
+
+router.post("/login-session", (req, res) => {
+  const { email, password } = req.body;
+
+  pgsqlDB
+    .query("SELECT * FROM users WHERE email = $1", [email])
+    .then(({ rows }) => {
+      if (rows.length === 0) {
+        return res.status(401).json({ msg: "incorrect credentials" });
+      }
+
+      const { password: hash, ...safeUser } = rows[0];
+      return bcrypt.compare(password, hash).then((isMatch) => {
+        if (!isMatch) {
+          return res.status(401).json({ msg: "incorrect credentials" });
+        }
+        req.session.user = safeUser;
+        res.json({ data: safeUser, msg: "user logged in" });
+      });
+    })
+    .catch((err) => {
+      console.log(err);
+    });
+});
 
 router.post("/login", (req, res) => {
   const isProd = process.env.NODE_ENV === "production";
@@ -19,18 +81,6 @@ router.post("/login", (req, res) => {
     sameSite: "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
-
-  res.json({
-    msg: "logged in",
-  });
-});
-
-router.post("/login-session", (req, res) => {
-  const accessToken = "access_token";
-  const refreshToken = "refresh_token";
-
-  req.session.accessToken = accessToken;
-  req.session.refreshToken = refreshToken;
 
   res.json({
     msg: "logged in",
@@ -58,10 +108,24 @@ router.post("/logout", (req, res) => {
 
 router.post("/logout-session", (req, res) => {
   req.session.destroy(() => {
+    res.clearCookie("connect.sid");
     res.json({
       msg: "logged out",
     });
   });
+});
+
+router.get("/me", (req, res) => {
+  const { email } = req.session?.user;
+
+  pgsqlDB
+    .query("SELECT id, email FROM users WHERE email = $1", [email])
+    .then(({ rows }) => {
+      res.json({
+        data: rows[0],
+      });
+    })
+    .catch((err) => console.log(err));
 });
 
 module.exports = router;

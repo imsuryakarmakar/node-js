@@ -464,3 +464,91 @@ res.clearCookie("accessToken", {
 **Returns:** the `res` object.
 
 **In this code:** The `/auth/logout` route clears `accessToken` and `refreshToken` using the same `httpOnly`, `secure` and `sameSite` options as in login.
+
+---
+
+## `router.post`
+
+```js
+router.post("/register", (req, res) => {
+  const { email, password } = req.body;
+  const confirmPassword = req.body.confirmPassword;
+```
+
+**What it does:** Adds a handler for `POST` requests on a path in the router.
+
+**Parameters:**
+
+| Param      | Type     | Description                                                      |
+| ---------- | -------- | ---------------------------------------------------------------- |
+| `path`     | string   | The route path.                                                  |
+| `callback` | function | The handler. Extra middleware, like `isAuth`, can come before it. |
+
+**Callback arguments:**
+
+| Arg   | Class                 | What it is   |
+| ----- | --------------------- | ------------ |
+| `req` | `http.IncomingMessage` | The request. |
+| `res` | `http.ServerResponse`  | The response. |
+
+**In this code:** `routes/auth.js` has `/register` (create user) and `/login-session` (log in with session). `/register` reads `email` and `password` from `req.body` and checks if the email already exists. If it does, it sends `409`. Otherwise it saves the user and sends `201`. `/login-session` sends `401` with `incorrect credentials` for an unknown email or a wrong password.
+
+---
+
+## `router.get`
+
+```js
+router.get("/me", (req, res) => {
+  const { email } = req.session?.user;
+```
+
+**What it does:** Adds a handler for `GET` requests on a path in the router.
+
+**Parameters:**
+
+| Param      | Type     | Description     |
+| ---------- | -------- | --------------- |
+| `path`     | string   | The route path. |
+| `callback` | function | The handler.    |
+
+**In this code:** `/me` reads the `email` from `req.session.user`, then selects `id` and `email` from `users` and sends the first row as `{ data }`.
+
+---
+
+## `res.status`
+
+```js
+res.status(409).json({
+  msg: "user already exists",
+});
+```
+
+**What it does:** Sets the HTTP status code of the response.
+
+**Parameter:**
+
+| Param  | Type   | Description      |
+| ------ | ------ | ---------------- |
+| `code` | number | The status code. |
+
+**Returns:** the `res` object, so calls can be chained.
+
+**In this code:** Used with `409` (user exists), `201` (user registered) and `401` (bad credentials or not authorized).
+
+---
+
+## `res.json`
+
+```js
+res.json({ data: safeUser, msg: "user logged in" });
+```
+
+**What it does:** Sends a JSON response with the `Content-Type` header set to `application/json`.
+
+**Parameter:**
+
+| Param  | Type   | Description                      |
+| ------ | ------ | -------------------------------- |
+| `body` | object | The value to convert to JSON.    |
+
+**In this code:** Sends the result or the `msg` in the register, login, `/me` and `isAuth` responses.

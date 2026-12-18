@@ -106,22 +106,22 @@ app.use("/docs-ejs", (req, res, next) => {
 });
 
 // check mysql db connection
-mysqlDB
-  .getConnection()
-  .then((connection) => {
-    console.log("Mysql database connected.");
-    connection.release();
-  })
-  .catch((err) => console.log(err));
+// mysqlDB
+//   .getConnection()
+//   .then((connection) => {
+//     console.log("Mysql database connected.");
+//     connection.release();
+//   })
+//   .catch((err) => console.log(err));
 
 // check pgsql db connection
-pgsqlDB
-  .connect()
-  .then((client) => {
-    console.log("Pgsql database connected.");
-    client.release();
-  })
-  .catch((err) => console.log(err));
+// pgsqlDB
+//   .connect()
+//   .then((client) => {
+//     console.log("Pgsql database connected.");
+//     client.release();
+//   })
+//   .catch((err) => console.log(err));
 
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
