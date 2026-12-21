@@ -2,8 +2,14 @@ const express = require("express");
 const bcrypt = require("bcrypt");
 
 const pgsqlDB = require("../libs/database/pgsql-db");
+const { generateCsrfToken } = require("../middleware/csrf");
 
 const router = express.Router();
+
+router.get("/csrf-token", (req, res) => {
+  const csrfToken = generateCsrfToken(req, res, { overwrite: true });
+  res.json({ csrfToken });
+});
 
 router.post("/register", (req, res) => {
   const { email, password } = req.body;

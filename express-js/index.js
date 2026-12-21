@@ -11,6 +11,10 @@ const userRoutes = require("./routes/user");
 const productRoutes = require("./routes/product");
 const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
+const {
+  doubleCsrfProtection,
+  csrfErrorHandler,
+} = require("./middleware/csrf");
 const mysqlDB = require("./libs/database/mysql-db");
 const pgsqlDB = require("./libs/database/pgsql-db");
 
@@ -26,8 +30,13 @@ const pgSessionStore = new pgSession({
 // create express app.
 const app = express();
 
-// enable CORS for all routes and origins
-app.use(cors());
+// enable CORS with explicit origin and credentials for cookie/session auth
+app.use(
+  cors({
+    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+    credentials: true,
+  }),
+);
 
 // parse cookie form request object
 app.use(cookieParser());
@@ -57,10 +66,16 @@ app.set("views", path.join(__dirname, "views"));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
+// protect all state-changing routes (POST, PUT, PATCH, DELETE) from CSRF
+app.use(doubleCsrfProtection);
+
 app.use(userRoutes);
 app.use(productRoutes);
 app.use("/admin", adminRoutes);
 app.use("/auth", authRoutes);
+
+// handle invalid/missing CSRF token errors
+app.use(csrfErrorHandler);
 
 // adds middleware function to the app.
 app.use((req, res, next) => {
