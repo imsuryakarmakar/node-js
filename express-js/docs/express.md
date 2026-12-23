@@ -552,3 +552,114 @@ res.json({ data: safeUser, msg: "user logged in" });
 | `body` | object | The value to convert to JSON.    |
 
 **In this code:** Sends the result or the `msg` in the register, login, `/me` and `isAuth` responses.
+
+---
+
+## `router.post("/forgot-pass")`
+
+```js
+router.post("/forgot-pass", (req, res) => {
+  const { email } = req.body;
+
+  pgsqlDB
+    .query("SELECT * FROM users WHERE email = $1", [email])
+    .then(({ rows }) => {
+      if (rows.length > 0) {
+        const token = crypto.randomBytes(32).toString("hex");
+        const expTime = new Date(Date.now() + 60 * 60 * 1000);
+
+        return pgsqlDB
+          .query(
+            "UPDATE users SET reset_token = $1, rest_exp_time = $2 WHERE email = $3 RETURNING email, reset_token, rest_exp_time",
+            [token, expTime, email],
+          )
+          .then(({ rows }) => {
+            sendPassResetMail(email, token);
+          });
+      }
+    })
+    .catch((err) => {
+      console.log(err);
+      res.status(401).json({
+        msg: "something went wrong please try again",
+      });
+    });
+
+  res.json({
+    msg: "password rest link sended",
+  });
+});
+```
+
+**What it does:** Starts the forgot password flow. It creates a reset token for the user and emails a reset link.
+
+| Arg   | Class                 | What it is                       |
+| ----- | --------------------- | -------------------------------- |
+| `req` | `express.Request`     | Holds `req.body.email`.          |
+| `res` | `express.Response`    | Used to send the JSON response.  |
+
+**In this code:**
+
+- Looks up the user by `email`.
+- If found, creates a random hex `token` with `crypto.randomBytes` and an expiry time `expTime` one hour from now (`Date.now()` plus `60 * 60 * 1000` ms).
+- Saves `token` and `expTime` in the `reset_token` and `rest_exp_time` columns, then calls `sendPassResetMail(email, token)`.
+- `res.json` runs right away, before the queries finish, so the reply is `password rest link sended` whether the email exists or not.
+
+---
+
+## `router.post("/reset-pass")`
+
+```js
+router.post("/reset-pass", (req, res) => {
+  const { password, confirmPassword, token } = req.body;
+
+  pgsqlDB
+    .query(
+      "SELECT * FROM users WHERE reset_token = $1 AND rest_exp_time > NOW()",
+      [token],
+    )
+    .then(({ rows }) => {
+      if (rows.length > 0) {
+        return bcrypt.hash(password, 12).then((hashedPass) => {
+          return pgsqlDB
+            .query(
+              "UPDATE users SET password = $1, reset_token = NULL, rest_exp_time = NULL RETURNING id, email",
+              [hashedPass],
+            )
+            .then(({ rows }) => {
+              if (rows.length > 0) {
+                res.status(201).json({
+                  data: rows[0],
+                  msg: "password reset sucessfully",
+                });
+              }
+            });
+        });
+      }
+      res.status(401).json({
+        msg: "faild to reset password",
+      });
+    })
+    .catch((err) => {
+      console.log(err);
+      res.status(401).json({
+        msg: "something went wrong please try again",
+      });
+    });
+});
+```
+
+**What it does:** Finishes the reset flow. It checks the token and saves a new hashed password.
+
+| Arg   | Class              | What it is                                              |
+| ----- | ------------------ | ------------------------------------------------------- |
+| `req` | `express.Request`  | Holds `password`, `confirmPassword` and `token` in `req.body`. |
+| `res` | `express.Response` | Used to send the JSON response.                         |
+
+**In this code:**
+
+- Finds a user whose `reset_token` equals `token` and whose `rest_exp_time` is later than `NOW()`, so an expired token finds no row.
+- If found, hashes `password` with `bcrypt.hash`, sets the new `password` and clears `reset_token` and `rest_exp_time` to `NULL`, then replies `201` with `id` and `email`.
+- The `UPDATE` has no `WHERE` clause, so it changes every row in `users`.
+- If no row is found, it replies `401` with `faild to reset password`.
+- `confirmPassword` is read but not used.
