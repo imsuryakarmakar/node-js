@@ -1,6 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
+const { body, validationResult } = require("express-validator");
 
 const pgsqlDB = require("../libs/database/pgsql-db");
 const { generateCsrfToken } = require("../middleware/csrf");
@@ -11,14 +12,70 @@ const {
 
 const router = express.Router();
 
+const validateRegister = [
+  body("email")
+    .notEmpty()
+    .withMessage("Email is required")
+    .bail()
+    .isEmail()
+    .withMessage("Please enter valid email")
+    .normalizeEmail(),
+
+  body("password")
+    .notEmpty()
+    .withMessage("Password is required")
+    .bail()
+    .isLength({ min: 6 })
+    .withMessage("Password minimum length is 6")
+    .trim(),
+
+  body("confirmPassword").custom((value, { req }) => {
+    if (value !== req.body.password) {
+      throw new Error("Confirm password not match");
+    }
+
+    return true;
+  }),
+];
+const validateLogin = [
+  body("email")
+    .notEmpty()
+    .withMessage("Email is required")
+    // .bail()
+    .isEmail()
+    .withMessage("Please enter valid email")
+    .normalizeEmail(),
+
+  body("password")
+    .notEmpty()
+    .withMessage("Password is required")
+    // .bail()
+    .isLength({ min: 6 })
+    .withMessage("Password minimum length is 6")
+    .trim(),
+];
+const validateEmail = [
+  body("email", "Email must be provide with valid format")
+    .notEmpty()
+    .isEmail()
+    .normalizeEmail(),
+  ,
+];
+
 router.get("/csrf-token", (req, res) => {
   const csrfToken = generateCsrfToken(req, res, { overwrite: true });
   res.json({ csrfToken });
 });
 
-router.post("/register", (req, res) => {
-  const { email, password } = req.body;
-  const confirmPassword = req.body.confirmPassword;
+router.post("/register", validateRegister, (req, res) => {
+  const { email, password, confirmPassword } = req.body;
+
+  const error = validationResult(req);
+  if (!error.isEmpty()) {
+    return res.status(400).json({
+      error: error.array(),
+    });
+  }
 
   pgsqlDB
     .query("SELECT * FROM users WHERE email = $1", [email])
@@ -52,8 +109,15 @@ router.post("/register", (req, res) => {
     });
 });
 
-router.post("/login-session", (req, res) => {
+router.post("/login-session", validateLogin, (req, res) => {
   const { email, password } = req.body;
+
+  const error = validationResult(req);
+  if (!error.isEmpty()) {
+    return res.status(400).json({
+      error: error.array(),
+    });
+  }
 
   pgsqlDB
     .query("SELECT * FROM users WHERE email = $1", [email])
@@ -140,8 +204,15 @@ router.get("/me", (req, res) => {
     .catch((err) => console.log(err));
 });
 
-router.post("/forgot-pass", (req, res) => {
+router.post("/forgot-pass", validateEmail, (req, res) => {
   const { email } = req.body;
+
+  const error = validationResult(req);
+  if (!error.isEmpty()) {
+    return res.status(400).json({
+      error: error.array(),
+    });
+  }
 
   pgsqlDB
     .query("SELECT * FROM users WHERE email = $1", [email])
