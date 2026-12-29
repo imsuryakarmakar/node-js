@@ -31,14 +31,19 @@ router.get("/product", isAuth, (req, res) => {
 
   // recive query params
   const { type } = req.query;
-  if (type) {
-    const filterProducts = products.filter((item) => item.type === type);
-    return res.send(filterProducts);
+
+  try {
+    if (type) {
+      const filterProducts = products.filter((item) => item.type === type);
+      return res.send(filterProducts);
+    }
+    return res.send(products);
+  } catch (err) {
+    throw new Error(err);
   }
-  return res.send(products);
 });
 
-router.get("/product/mysql", (req, res) => {
+router.get("/product/mysql", (req, res, next) => {
   mysqlDB
     .execute("SELECT * FROM products")
     .then(([rows]) => {
@@ -46,18 +51,26 @@ router.get("/product/mysql", (req, res) => {
         data: rows,
       });
     })
-    .catch((err) => console.log(err));
+    .catch((err) => {
+      const newErr = new Error("Faild to connect database");
+      newErr.httpStatusCode = 500;
+      newErr.errorStack = err;
+      next(newErr);
+    });
 });
 
-router.get("/product/pgsql", (req, res) => {
-  pgsqlDB
-    .query("SELECT * FROM products")
-    .then(({ rows }) => {
-      res.send({
-        data: rows,
-      });
-    })
-    .catch((err) => console.log(err));
+router.get("/product/pgsql", async (req, res, next) => {
+  try {
+    const { rows } = await pgsqlDB.query("SELECT * FROM products");
+    res.send({
+      data: rows,
+    });
+  } catch (err) {
+    const newErr = new Error("Faild to connect database");
+    newErr.httpStatusCode = 500;
+    newErr.errorStack = err;
+    next(newErr);
+  }
 });
 
 router.post("/product", (req, res) => {

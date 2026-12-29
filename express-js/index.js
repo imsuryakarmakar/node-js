@@ -11,10 +11,7 @@ const userRoutes = require("./routes/user");
 const productRoutes = require("./routes/product");
 const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
-const {
-  doubleCsrfProtection,
-  csrfErrorHandler,
-} = require("./middleware/csrf");
+const { doubleCsrfProtection, csrfErrorHandler } = require("./middleware/csrf");
 const mysqlDB = require("./libs/database/mysql-db");
 const pgsqlDB = require("./libs/database/pgsql-db");
 
@@ -69,6 +66,7 @@ app.use(express.static(path.join(__dirname, "public")));
 // protect all state-changing routes (POST, PUT, PATCH, DELETE) from CSRF
 app.use(doubleCsrfProtection);
 
+// apis routes
 app.use(userRoutes);
 app.use(productRoutes);
 app.use("/admin", adminRoutes);
@@ -137,6 +135,15 @@ app.use("/docs-ejs", (req, res, next) => {
 //     client.release();
 //   })
 //   .catch((err) => console.log(err));
+
+// error-handling middleware
+app.use((error, req, res, next) => {
+  console.log("Error Middleware; ", error);
+  res.status(500).json({
+    msg: "Something went wrong",
+    error: error,
+  });
+});
 
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
