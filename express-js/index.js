@@ -6,6 +6,7 @@ require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const session = require("express-session");
 const pgSession = require("connect-pg-simple")(session);
+const multer = require("multer");
 
 const userRoutes = require("./routes/user");
 const productRoutes = require("./routes/product");
@@ -139,6 +140,12 @@ app.use("/docs-ejs", (req, res, next) => {
 // error-handling middleware
 app.use((error, req, res, next) => {
   console.log("Error Middleware; ", error);
+
+  if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({
+      error: "File size must be 2 MB or less.",
+    });
+  }
   res.status(500).json({
     msg: "Something went wrong",
     error: error,

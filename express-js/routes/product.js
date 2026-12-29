@@ -1,10 +1,41 @@
 const express = require("express");
+const multer = require("multer");
 
 const mysqlDB = require("../libs/database/mysql-db");
 const pgsqlDB = require("../libs/database/pgsql-db");
 const isAuth = require("../middleware/is-auth");
 
 const router = express.Router();
+
+const storageCongig = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads");
+  },
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + "-" + file.originalname);
+  },
+});
+
+const fileFilterConfig = (req, file, cb) => {
+  if (
+    file.mimetype === "image/png" ||
+    file.mimetype === "image/jpg" ||
+    file.mimetype === "image/jpeg"
+  ) {
+    cb(null, true);
+  } else {
+    cb(null, false);
+  }
+};
+
+const upload = multer({
+  // dest: "uploads",
+  storage: storageCongig,
+  fileFilter: fileFilterConfig,
+  limits: {
+    fileSize: 2 * 1024 * 1024, // 2 MB
+  },
+});
 
 let products = [
   {
@@ -73,9 +104,31 @@ router.get("/product/pgsql", async (req, res, next) => {
   }
 });
 
-router.post("/product", (req, res) => {
+router.post("/product", upload.single("image"), (req, res) => {
+  console.log(req.file);
   products.push(req.body);
   res.send(products);
+});
+
+router.post("/product/images", upload.array("images"), (req, res) => {
+  console.log(req.files);
+  products.push(req.body);
+  res.send(products);
+});
+
+// file upload error handling
+router.post("/upload", (req, res) => {
+  upload.single("image")(req, res, (err) => {
+    if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({
+        error: "File size must be 2 MB or less.",
+      });
+    }
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    res.json({ file: req.file });
+  });
 });
 
 // recive params
